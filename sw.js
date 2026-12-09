@@ -1,5 +1,5 @@
 // 앱 화면을 기기에 저장해 두어 빠르게 열리고, 오프라인에서도 열리게 합니다.
-const CACHE = 'diary-v1';
+const CACHE = 'diary-v2';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

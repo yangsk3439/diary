@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>나의 일기장</title>
 <meta name="theme-color" content="#1d2b64">
+<meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -24,6 +25,7 @@ button,input,textarea{font:inherit;color:inherit}
 .wrap{max-width:820px;margin:0 auto;padding:max(env(safe-area-inset-top),20px) max(env(safe-area-inset-right),14px) max(env(safe-area-inset-bottom),28px) max(env(safe-area-inset-left),14px)}
 @media(min-width:700px){.wrap{padding:40px 4vw}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.hide{display:none!important}
 
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:8px 0 18px}
 .top h1{font-size:clamp(30px,6vw,44px);flex:1 1 auto;display:flex;align-items:center;gap:12px}
@@ -31,7 +33,17 @@ button,input,textarea{font:inherit;color:inherit}
 .links{display:flex;flex-wrap:wrap;gap:8px}
 .pill{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);text-decoration:none;font-size:14px;cursor:pointer}
 .pill:hover{border-color:var(--ink)}
-.hide{display:none!important}
+
+.card{background:var(--paper);border-radius:18px;padding:24px;box-shadow:0 1px 0 var(--line),0 18px 40px -24px rgba(29,43,100,.45)}
+.card h2{font-size:26px;margin-bottom:6px}
+.card p{margin:0 0 14px;color:var(--soft);font-size:15px}
+.card label{display:block;font-size:14px;font-weight:500;margin:12px 0 4px}
+.card input{width:100%;min-height:48px;font-size:17px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:transparent}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.lock{max-width:420px;margin:8vh auto 0;text-align:center}
+.lock img{width:72px;height:72px;border-radius:18px;margin-bottom:14px}
+.lock form{text-align:left}
+.err{color:var(--acc);font-size:14px;min-height:1.4em;margin-top:8px}
 
 .note{background:var(--paper);border-radius:18px;box-shadow:0 1px 0 var(--line),0 18px 40px -24px rgba(29,43,100,.45);position:relative;overflow:hidden}
 .note::before{content:"";position:absolute;left:0;top:0;bottom:0;width:8px;background:var(--acc)}
@@ -39,8 +51,9 @@ button,input,textarea{font:inherit;color:inherit}
 .date input{min-height:44px;font-size:17px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:transparent}
 .day{color:var(--soft);font-size:15px}
 .badge{margin-left:auto;font-size:13px;color:var(--soft)}
-.field{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;padding:14px 20px 14px 30px;border-bottom:1px solid var(--line)}
-.field label{font-family:"Gowun Dodum",sans-serif;font-size:21px;line-height:1.2;padding-top:8px}
+.sec{padding:10px 20px 4px 30px;font-size:13px;font-weight:700;color:var(--soft);background:var(--tint);border-bottom:1px solid var(--line)}
+.field{display:grid;grid-template-columns:160px minmax(0,1fr);gap:14px;padding:14px 20px 14px 30px;border-bottom:1px solid var(--line)}
+.field label{font-family:"Gowun Dodum",sans-serif;font-size:20px;line-height:1.2;padding-top:8px}
 .field label small{display:block;font-family:"Noto Sans KR",sans-serif;font-size:13px;color:var(--soft);margin-top:4px}
 .field textarea{width:100%;min-height:76px;resize:vertical;border:0;background:repeating-linear-gradient(transparent 0 31px,var(--line) 31px 32px);line-height:32px;padding:0 4px;font-size:16px}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:16px 20px 20px 30px;background:var(--tint)}
@@ -50,7 +63,7 @@ button,input,textarea{font:inherit;color:inherit}
 #msg{font-size:14px;color:var(--soft);flex-basis:100%}
 @media(min-width:600px){#msg{flex-basis:auto}}
 #msg.ok{color:var(--ok)}#msg.err{color:var(--acc)}
-@media(max-width:600px){.field{grid-template-columns:1fr;gap:2px}.field label{padding-top:0}.date,.field,.bar{padding-left:24px;padding-right:16px}.save{flex:1}}
+@media(max-width:600px){.field{grid-template-columns:1fr;gap:2px}.field label{padding-top:0}.date,.field,.bar,.sec{padding-left:24px;padding-right:16px}.save{flex:1}}
 
 .past{margin-top:34px}
 .past h2{font-size:26px;margin-bottom:12px}
@@ -61,40 +74,85 @@ button,input,textarea{font:inherit;color:inherit}
 .sn{color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .empty{color:var(--soft);padding:12px 0}
 @media(max-width:600px){.past li button{grid-template-columns:1fr;gap:2px}}
-
-.setup{background:var(--paper);border-radius:18px;padding:22px 24px;margin-bottom:20px;border:2px solid var(--acc)}
-.setup h2{font-size:24px;margin-bottom:6px}
-.setup p{margin:0 0 14px;color:var(--soft);font-size:15px}
-.setup label{display:block;font-size:14px;font-weight:500;margin:10px 0 4px}
-.setup input{width:100%;min-height:46px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:transparent}
-.setup .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 .tip{margin-top:28px;font-size:14px;color:var(--soft);background:var(--paper);border-radius:14px;padding:14px 18px;border:1px dashed var(--line)}
+#settings{margin-bottom:20px;border:2px solid var(--acc)}
+#settings h3{font-size:16px;margin:18px 0 0}
 </style>
 </head>
 <body>
 <div class="wrap">
 
+<!-- 1) 연결 주소 입력 (기기마다 처음 한 번) -->
+<section class="card lock hide" id="vConnect">
+  <img src="icon-192.png" alt="">
+  <h2>나의 일기장 연결</h2>
+  <p>이 기기에서 처음 쓰실 때 한 번만 넣으면 돼요.</p>
+  <form id="fConnect" autocomplete="off">
+    <label for="api">Apps Script 웹 앱 URL</label>
+    <input id="api" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" required>
+    <div class="row"><button class="save" type="submit" style="flex:1">다음</button></div>
+    <div class="err" id="eConnect"></div>
+  </form>
+</section>
+
+<!-- 2) 비밀번호 처음 만들기 / 잊었을 때 -->
+<section class="card lock hide" id="vSetup">
+  <img src="icon-192.png" alt="">
+  <h2>비밀번호 만들기</h2>
+  <p>앱을 열 때마다 이 비밀번호를 물어요. 6자 이상으로 정해 주세요.</p>
+  <form id="fSetup" autocomplete="off">
+    <div id="setupKeyBox">
+      <label for="sKey">설정 키</label>
+      <input id="sKey" type="text" autocapitalize="off" spellcheck="false">
+    </div>
+    <label for="sPw1">새 비밀번호</label>
+    <input id="sPw1" type="password" autocomplete="new-password" required minlength="6">
+    <label for="sPw2">한 번 더</label>
+    <input id="sPw2" type="password" autocomplete="new-password" required minlength="6">
+    <div class="row"><button class="save" type="submit" style="flex:1">비밀번호 만들기</button></div>
+    <div class="err" id="eSetup"></div>
+  </form>
+</section>
+
+<!-- 3) 잠금 화면 -->
+<section class="card lock hide" id="vLock">
+  <img src="icon-192.png" alt="">
+  <h2>나의 일기장</h2>
+  <p>비밀번호를 입력해 주세요.</p>
+  <form id="fLock" autocomplete="off">
+    <label for="pw" class="hide">비밀번호</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <div class="row"><button class="save" id="bUnlock" type="submit" style="flex:1">열기</button></div>
+    <div class="err" id="eLock"></div>
+    <div class="row" style="justify-content:center"><button class="pill" id="forgot" type="button">비밀번호를 잊었어요</button></div>
+  </form>
+</section>
+
+<!-- 4) 일기장 -->
+<div id="vMain" class="hide">
 <header class="top">
   <h1><img src="icon-192.png" alt="">나의 일기장</h1>
   <div class="links">
     <button class="pill hide" id="install" type="button">홈 화면에 설치</button>
-    <a class="pill" id="sheetLink" href="https://docs.google.com/spreadsheets/d/1DdQEmoPddDz0vmlPIjghyeg31gTyVm4nIyJZ2HhfWjM/edit" target="_blank" rel="noopener">시트 ↗</a>
-    <button class="pill" id="gear" type="button" aria-label="연결 설정">설정</button>
+    <a class="pill" href="https://docs.google.com/spreadsheets/d/1DdQEmoPddDz0vmlPIjghyeg31gTyVm4nIyJZ2HhfWjM/edit" target="_blank" rel="noopener">시트 ↗</a>
+    <button class="pill" id="gear" type="button">설정</button>
+    <button class="pill" id="lockNow" type="button">잠그기</button>
   </div>
 </header>
 
-<form class="setup hide" id="setup" autocomplete="off">
-  <h2>구글 시트 연결</h2>
-  <p>처음 한 번만 하면 돼요. 이 기기에 저장되어 다음부터는 바로 열려요.</p>
-  <label for="api">Apps Script 웹 앱 URL</label>
-  <input id="api" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" required>
-  <label for="key">비밀번호</label>
-  <input id="key" type="text" required>
-  <div class="row">
-    <button class="save" type="submit">연결하기</button>
-    <button class="ghost" id="cancelSetup" type="button">닫기</button>
-  </div>
-</form>
+<section class="card hide" id="settings">
+  <h2>설정</h2>
+  <form id="fChange" autocomplete="off">
+    <h3>비밀번호 바꾸기</h3>
+    <label for="cPw1">새 비밀번호 (6자 이상)</label>
+    <input id="cPw1" type="password" autocomplete="new-password" minlength="6" required>
+    <label for="cPw2">한 번 더</label>
+    <input id="cPw2" type="password" autocomplete="new-password" minlength="6" required>
+    <div class="row"><button class="save" type="submit">바꾸기</button><span class="err" id="eChange" style="margin:0"></span></div>
+  </form>
+  <h3>연결</h3>
+  <div class="row"><button class="ghost" id="resetApi" type="button">연결 주소 다시 넣기</button><button class="ghost" id="closeSet" type="button">닫기</button></div>
+</section>
 
 <form class="note" id="form" autocomplete="off">
   <div class="date">
@@ -102,11 +160,7 @@ button,input,textarea{font:inherit;color:inherit}
     <span class="day" id="dow"></span>
     <span class="badge" id="badge">새 기록</span>
   </div>
-  <div class="field"><label for="f1">어제 한 운동<small>무엇을, 얼마나</small></label><textarea id="f1"></textarea></div>
-  <div class="field"><label for="f2">Like<small>좋았던 것</small></label><textarea id="f2"></textarea></div>
-  <div class="field"><label for="f3">Dislike<small>아쉬웠던 것</small></label><textarea id="f3"></textarea></div>
-  <div class="field"><label for="f4">Thank<small>감사한 것</small></label><textarea id="f4"></textarea></div>
-  <div class="field"><label for="f5">Think<small>생각한 것</small></label><textarea id="f5"></textarea></div>
+  <div id="fields"></div>
   <div class="bar">
     <button class="save" id="save" type="submit">구글 시트에 저장</button>
     <button class="ghost" id="clear" type="button">비우기</button>
@@ -120,22 +174,61 @@ button,input,textarea{font:inherit;color:inherit}
 </section>
 
 <div class="tip hide" id="iosTip">아이폰: Safari 아래쪽 <b>공유 버튼</b> → <b>홈 화면에 추가</b>를 누르면 앱 아이콘이 생겨요.</div>
+</div>
 
 </div>
 <script>
 {
-const ids=['f1','f2','f3','f4','f5'];
+const F=[
+  {sec:'돌아보기'},
+  {k:'운동',l:'어제 한 운동',s:'무엇을, 얼마나'},
+  {k:'like',l:'Like',s:'좋았던 것'},
+  {k:'dislike',l:'Dislike',s:'아쉬웠던 것'},
+  {k:'thank',l:'Thank',s:'감사한 것'},
+  {k:'think',l:'Think',s:'생각한 것'},
+  {sec:'오늘 준비하기'},
+  {k:'cond',l:'오늘의 컨디션',s:'건강 상태'},
+  {k:'todo',l:'오늘 해야 하는 일',s:'꼭 할 일'},
+  {k:'csf',l:'오늘의 CSF',s:'핵심 성공 요인'},
+  {k:'money',l:'오늘의 재테크 전략',s:'매수·매도·관망'}
+];
+const FIELDS=F.filter(f=>f.k);
+const ids=FIELDS.map((f,i)=>'f'+i);
 const $=id=>document.getElementById(id);
 const DOW=['일','월','화','수','목','금','토'];
+const LOCK_AFTER=5*60*1000;
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-let rows=[];
-let cfg={api:store.get('diary-api')||'',key:store.get('diary-key')||''};
 
-// 설정 링크: …/#api=URL&key=비밀번호 로 열면 자동 저장 (주소창에서 바로 지워짐)
+// 필드 만들기
+{
+  const box=$('fields');box.textContent='';let i=0;
+  for(const f of F){
+    if(f.sec){const s=document.createElement('div');s.className='sec';s.textContent=f.sec;box.append(s);continue}
+    const w=document.createElement('div');w.className='field';
+    const lb=document.createElement('label');lb.htmlFor='f'+i;lb.textContent=f.l;
+    const sm=document.createElement('small');sm.textContent=f.s;lb.append(sm);
+    const ta=document.createElement('textarea');ta.id='f'+i;
+    w.append(lb,ta);box.append(w);i++;
+  }
+}
+
+let api=store.get('diary-api')||'';
+let pw=null, rows=[], hiddenAt=0;
+store.del('diary-cache');  // 예전 버전의 기기 저장 목록 삭제
+
+// 예전 연결 링크(#api=…&key=…) 처리
+let legacyKey=store.get('diary-key')||'';
 if(location.hash.length>1){
   const p=new URLSearchParams(location.hash.slice(1));
-  if(p.get('api')&&p.get('key')){cfg={api:p.get('api'),key:p.get('key')};store.set('diary-api',cfg.api);store.set('diary-key',cfg.key)}
+  if(p.get('api')){api=p.get('api');store.set('diary-api',api)}
+  if(p.get('key'))legacyKey=p.get('key');
   history.replaceState(null,'',location.pathname+location.search);
+}
+
+function show(v){for(const x of ['vConnect','vSetup','vLock','vMain'])$(x).classList.toggle('hide',x!==v);const f={vConnect:'api',vSetup:legacyKey?'sPw1':'sKey',vLock:'pw'}[v];if(f)setTimeout(()=>$(f).focus(),50)}
+async function call(body){
+  const r=await fetch(api,{method:'POST',body:JSON.stringify(body)});
+  return r.json();
 }
 
 const pad=n=>String(n).padStart(2,'0');
@@ -143,7 +236,6 @@ const today=()=>{const t=new Date();return t.getFullYear()+'-'+pad(t.getMonth()+
 function setMsg(t,c){const m=$('msg');m.textContent=t;m.className=c||''}
 function showDow(){const v=$('d').value;if(!v){$('dow').textContent='';return}const [y,m,dd]=v.split('-').map(Number);$('dow').textContent=DOW[new Date(y,m-1,dd).getDay()]+'요일'}
 function draft(){store.set('diary-draft',JSON.stringify({d:$('d').value,v:ids.map(i=>$(i).value)}))}
-function emptyList(t){const ul=$('list');ul.textContent='';const li=document.createElement('li');li.className='empty';li.textContent=t;ul.append(li)}
 
 function fill(date){
   const r=rows.find(x=>x[0]===date);
@@ -151,73 +243,135 @@ function fill(date){
   $('badge').textContent=r?'저장된 기록 · 수정하면 덮어써요':'새 기록';
 }
 function render(){
-  const list=rows.filter(r=>r[0]).slice().sort((a,b)=>String(b[0]).localeCompare(String(a[0]))).slice(0,30);
-  if(!list.length){emptyList('아직 기록이 없어요. 오늘의 첫 일기를 써 보세요.');return}
   const ul=$('list');ul.textContent='';
+  const list=rows.filter(r=>r[0]).slice().sort((a,b)=>String(b[0]).localeCompare(String(a[0]))).slice(0,30);
+  if(!list.length){const li=document.createElement('li');li.className='empty';li.textContent='아직 기록이 없어요. 오늘의 첫 일기를 써 보세요.';ul.append(li);return}
   for(const r of list){
     const li=document.createElement('li'),b=document.createElement('button'),a=document.createElement('span'),s=document.createElement('span');
     b.type='button';a.className='dt';s.className='sn';
-    a.textContent=r[0];s.textContent=[r[2],r[5],r[1]].filter(Boolean).join(' · ')||'(내용 없음)';
+    a.textContent=r[0];s.textContent=[r[6],r[7],r[2],r[5],r[1]].filter(Boolean).join(' · ')||'(내용 없음)';
     b.append(a,s);
     b.addEventListener('click',()=>{$('d').value=r[0];showDow();fill(r[0]);window.scrollTo({top:0,behavior:'smooth'})});
     li.append(b);ul.append(li);
   }
 }
 
-async function load(keepDraft){
-  if(!cfg.api){openSetup();emptyList('연결하면 지난 기록이 보여요.');return}
-  setMsg('불러오는 중…');
-  try{
-    const r=await fetch(cfg.api+(cfg.api.includes('?')?'&':'?')+'key='+encodeURIComponent(cfg.key));
-    const j=await r.json();
-    if(!j.ok)throw new Error(j.error||'불러오기 실패');
-    rows=j.rows||[];store.set('diary-cache',JSON.stringify(rows));
-    render();if(!keepDraft)fill($('d').value);setMsg('');
-  }catch(e){
-    try{rows=JSON.parse(store.get('diary-cache')||'[]')}catch(x){rows=[]}
-    render();
-    setMsg((navigator.onLine?'불러오지 못했어요: '+e.message:'오프라인이에요. 저장해 둔 목록을 보여드려요.'),'err');
-  }
+// 잠금 / 잠금 해제
+function lock(){
+  pw=null;rows=[];
+  ids.forEach(id=>$(id).value='');$('list').textContent='';
+  $('pw').value='';$('eLock').textContent='';$('settings').classList.add('hide');
+  show('vLock');
 }
-
-async function save(e){
+$('fLock').addEventListener('submit',async e=>{
   e.preventDefault();
+  const p=$('pw').value;if(!p)return;
+  $('bUnlock').disabled=true;$('eLock').textContent='확인하는 중…';
+  try{
+    const j=await call({action:'list',pw:p});
+    if(j.needSetup){show('vSetup');return}
+    if(!j.ok){$('eLock').textContent=j.error||'열지 못했어요';$('pw').select();return}
+    pw=p;rows=j.rows||[];$('pw').value='';$('eLock').textContent='';
+    openMain();
+  }catch(err){$('eLock').textContent=navigator.onLine?'연결하지 못했어요. 잠시 후 다시 해 주세요.':'인터넷에 연결되어 있지 않아요.'}
+  finally{$('bUnlock').disabled=false}
+});
+function openMain(){
+  show('vMain');
+  $('d').value=today();
+  let had=false;
+  try{const dr=JSON.parse(store.get('diary-draft')||'null');if(dr&&dr.d&&dr.v&&dr.v.some(Boolean)){$('d').value=dr.d;ids.forEach((id,i)=>$(id).value=dr.v[i]||'');had=true}}catch(e){}
+  showDow();render();
+  if(!had)fill($('d').value);else $('badge').textContent='쓰던 내용이에요';
+  setMsg('');
+}
+// 화면을 5분 넘게 떠나 있으면 자동으로 잠금
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){hiddenAt=Date.now()}
+  else if(pw&&hiddenAt&&Date.now()-hiddenAt>LOCK_AFTER){lock()}
+});
+
+// 비밀번호 만들기
+$('fSetup').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const a=$('sPw1').value,b=$('sPw2').value,k=legacyKey||$('sKey').value.trim();
+  if(a.length<6){$('eSetup').textContent='6자 이상으로 해 주세요.';return}
+  if(a!==b){$('eSetup').textContent='두 비밀번호가 달라요.';return}
+  if(!k){$('eSetup').textContent='설정 키를 넣어 주세요.';return}
+  $('eSetup').textContent='만드는 중…';
+  try{
+    const j=await call({action:'setup',setupKey:k,newPw:a});
+    if(!j.ok){$('eSetup').textContent=j.error||'만들지 못했어요';if(legacyKey){legacyKey='';$('setupKeyBox').classList.remove('hide')}return}
+    store.del('diary-key');legacyKey='';
+    $('sPw1').value=$('sPw2').value=$('sKey').value='';$('eSetup').textContent='';
+    $('pw').value=a;$('fLock').requestSubmit();
+  }catch(err){$('eSetup').textContent='연결하지 못했어요. 잠시 후 다시 해 주세요.'}
+});
+$('forgot').addEventListener('click',()=>{
+  legacyKey='';$('setupKeyBox').classList.remove('hide');
+  $('vSetup').querySelector('p').textContent='처음 설정할 때 받은 설정 키가 있으면 새 비밀번호를 만들 수 있어요.';
+  show('vSetup');
+});
+
+// 연결 주소
+$('fConnect').addEventListener('submit',e=>{
+  e.preventDefault();
+  const u=$('api').value.trim();
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){$('eConnect').textContent='https://script.google.com/macros/s/…/exec 형태의 주소를 넣어 주세요.';return}
+  api=u;store.set('diary-api',api);start();
+});
+$('resetApi').addEventListener('click',()=>{store.del('diary-api');api='';pw=null;$('api').value='';show('vConnect')});
+
+// 저장
+$('form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(!pw){lock();return}
   const date=$('d').value;if(!date){setMsg('날짜를 골라 주세요.','err');return}
   const values=ids.map(i=>$(i).value.trim());
   if(values.every(x=>!x)){setMsg('한 칸 이상 적어 주세요.','err');return}
-  if(!cfg.api){openSetup();return}
   $('save').disabled=true;setMsg('저장하는 중…');
   try{
-    const r=await fetch(cfg.api,{method:'POST',body:JSON.stringify({key:cfg.key,date,values})});
-    const j=await r.json();
+    const j=await call({action:'save',pw,date,values});
+    if(j.badPw||j.locked){draft();lock();$('eLock').textContent='다시 비밀번호를 넣어 주세요. 쓰던 글은 남아 있어요.';return}
     if(!j.ok)throw new Error(j.error||'저장 실패');
     const i=rows.findIndex(x=>x[0]===date);
     if(i>=0)rows[i]=j.row;else rows.push(j.row);
-    store.set('diary-cache',JSON.stringify(rows));render();
-    $('badge').textContent='저장된 기록 · 수정하면 덮어써요';
+    render();$('badge').textContent='저장된 기록 · 수정하면 덮어써요';
     setMsg('저장했어요 ✓','ok');store.del('diary-draft');
-  }catch(err){setMsg('저장하지 못했어요 ('+err.message+'). 글은 이 기기에 남아 있으니 잠시 후 다시 눌러 주세요.','err')}
+  }catch(err){draft();setMsg('저장하지 못했어요 ('+err.message+'). 글은 이 기기에 남아 있으니 잠시 후 다시 눌러 주세요.','err')}
   finally{$('save').disabled=false}
-}
-
-function openSetup(){$('api').value=cfg.api;$('key').value=cfg.key;$('setup').classList.remove('hide');$('api').focus()}
-$('gear').addEventListener('click',openSetup);
-$('cancelSetup').addEventListener('click',()=>$('setup').classList.add('hide'));
-$('setup').addEventListener('submit',e=>{
-  e.preventDefault();
-  cfg={api:$('api').value.trim(),key:$('key').value.trim()};
-  store.set('diary-api',cfg.api);store.set('diary-key',cfg.key);
-  $('setup').classList.add('hide');load(ids.some(id=>$(id).value));
 });
 
-$('d').value=today();showDow();
-let hadDraft=false;
-try{const dr=JSON.parse(store.get('diary-draft')||'null');if(dr&&dr.d&&dr.v.some(Boolean)){$('d').value=dr.d;showDow();ids.forEach((id,i)=>$(id).value=dr.v[i]||'');hadDraft=true}}catch(e){}
+// 설정
+$('gear').addEventListener('click',()=>$('settings').classList.toggle('hide'));
+$('closeSet').addEventListener('click',()=>$('settings').classList.add('hide'));
+$('lockNow').addEventListener('click',()=>{if(ids.some(id=>$(id).value))draft();lock()});
+$('fChange').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const a=$('cPw1').value,b=$('cPw2').value;
+  if(a.length<6){$('eChange').textContent='6자 이상으로 해 주세요.';return}
+  if(a!==b){$('eChange').textContent='두 비밀번호가 달라요.';return}
+  $('eChange').textContent='바꾸는 중…';
+  try{
+    const j=await call({action:'changePw',pw,newPw:a});
+    if(!j.ok){$('eChange').textContent=j.error||'바꾸지 못했어요';return}
+    pw=a;$('cPw1').value=$('cPw2').value='';$('eChange').textContent='바꿨어요 ✓ 다른 기기에서도 새 비밀번호를 쓰세요.';
+  }catch(err){$('eChange').textContent='연결하지 못했어요.'}
+});
+
 $('d').addEventListener('change',()=>{showDow();fill($('d').value);draft()});
 ids.forEach(id=>$(id).addEventListener('input',draft));
-$('form').addEventListener('submit',save);
-$('clear').addEventListener('click',()=>{ids.forEach(id=>$(id).value='');draft();setMsg('')});
-load(hadDraft);
+$('clear').addEventListener('click',()=>{ids.forEach(id=>$(id).value='');store.del('diary-draft');setMsg('')});
+
+async function start(){
+  if(!api){show('vConnect');return}
+  if(legacyKey)$('setupKeyBox').classList.add('hide');
+  try{
+    const r=await fetch(api);const j=await r.json();
+    show(j.ready?'vLock':'vSetup');
+  }catch(e){show('vLock')}
+}
+start();
 
 // 설치(안드로이드·PC 크롬/엣지)
 let deferred=null;
