@@ -412,10 +412,11 @@ $('clear').addEventListener('click',()=>{ids.forEach(id=>$(id).value='');onInput
 async function start(){
   if(!api){show('vConnect');return}
   if(legacyKey)$('setupKeyBox').classList.add('hide');
+  show('vLock');   // 잠금 화면을 바로 보여주고, 비밀번호가 아직 없을 때만 만들기 화면으로
   try{
     const r=await fetch(api);const j=await r.json();
-    show(j.ready?'vLock':'vSetup');
-  }catch(e){show('vLock')}
+    if(!j.ready&&!pw)show('vSetup');
+  }catch(e){}
 }
 start();
 
