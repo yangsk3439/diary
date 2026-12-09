@@ -63,6 +63,8 @@ button,input,textarea{font:inherit;color:inherit}
 #msg{font-size:14px;color:var(--soft);flex-basis:100%}
 @media(min-width:600px){#msg{flex-basis:auto}}
 #msg.ok{color:var(--ok)}#msg.err{color:var(--acc)}
+.auto{font-size:13px;color:var(--soft);flex-basis:100%}
+.auto:empty{display:none}
 @media(max-width:600px){.field{grid-template-columns:1fr;gap:2px}.field label{padding-top:0}.date,.field,.bar,.sec{padding-left:24px;padding-right:16px}.save{flex:1}}
 
 .past{margin-top:34px}
@@ -165,6 +167,7 @@ button,input,textarea{font:inherit;color:inherit}
     <button class="save" id="save" type="submit">구글 시트에 저장</button>
     <button class="ghost" id="clear" type="button">비우기</button>
     <span id="msg" role="status"></span>
+    <span id="auto" class="auto" aria-live="polite"></span>
   </div>
 </form>
 
@@ -235,12 +238,45 @@ const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const t=new Date();return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())};
 function setMsg(t,c){const m=$('msg');m.textContent=t;m.className=c||''}
 function showDow(){const v=$('d').value;if(!v){$('dow').textContent='';return}const [y,m,dd]=v.split('-').map(Number);$('dow').textContent=DOW[new Date(y,m-1,dd).getDay()]+'요일'}
-function draft(){store.set('diary-draft',JSON.stringify({d:$('d').value,v:ids.map(i=>$(i).value)}))}
+// ── 임시저장 · 자정 넘김 ──
+let dirty=false, curDay=today(), shown=today(), dTimer=null, srvDrafts={};
+const vals=()=>ids.map(i=>$(i).value);
+function draft(){store.set('diary-draft',JSON.stringify({d:shown,v:vals(),dirty}))}
+function setAuto(t){$('auto').textContent=t}
+function onInput(){dirty=true;draft();setMsg('');setAuto('임시저장 중…');clearTimeout(dTimer);dTimer=setTimeout(()=>pushDraft(),2000)}
+async function pushDraft(date){
+  clearTimeout(dTimer);dTimer=null;
+  if(!pw||!dirty)return;
+  const d=date||shown, v=vals().map(s=>s.trim());
+  try{
+    const j=await call({action:'draft',pw,date:d,values:v});
+    if(!j.ok)throw 0;
+    if(v.some(Boolean))srvDrafts[d]=v;else delete srvDrafts[d];
+    if(d===shown)setAuto('임시저장됨 · 밤 10시에 시트에 자동 저장돼요');
+  }catch(e){setAuto('임시저장하지 못했어요 (이 기기에는 남아 있어요)')}
+}
+async function saveNow(date,values){
+  const j=await call({action:'save',pw,date,values});
+  if(j.ok){const i=rows.findIndex(x=>x[0]===date);if(i>=0)rows[i]=j.row;else rows.push(j.row);delete srvDrafts[date]}
+  return j;
+}
+// 0시가 지나면: 쓰던 글은 그 날짜로 저장하고, 오늘 날짜로 바꾼 뒤 칸 비우기
+async function rollover(){
+  if(!pw||today()===curDay)return;
+  const prev=shown, v=vals().map(s=>s.trim());
+  if(dirty&&v.some(Boolean)){try{await saveNow(prev,v)}catch(e){}}
+  curDay=today();dirty=false;clearTimeout(dTimer);store.del('diary-draft');
+  $('d').value=curDay;showDow();fill(curDay);render();
+  setAuto('');setMsg('날짜가 바뀌어 새 일기장을 열었어요.','ok');
+}
+setInterval(rollover,20000);
 
 function fill(date){
-  const r=rows.find(x=>x[0]===date);
-  ids.forEach((id,i)=>$(id).value=r?(r[i+1]||''):'');
-  $('badge').textContent=r?'저장된 기록 · 수정하면 덮어써요':'새 기록';
+  shown=date;
+  const dr=srvDrafts[date], r=rows.find(x=>x[0]===date);
+  const src=dr||(r?r.slice(1):null);
+  ids.forEach((id,i)=>$(id).value=src?(src[i]||''):'');
+  $('badge').textContent=dr?'임시저장된 글 · 밤 10시에 시트로 저장돼요':r?'저장된 기록 · 수정하면 덮어써요':'새 기록';
 }
 function render(){
   const ul=$('list');ul.textContent='';
@@ -251,14 +287,15 @@ function render(){
     b.type='button';a.className='dt';s.className='sn';
     a.textContent=r[0];s.textContent=[r[6],r[7],r[2],r[5],r[1]].filter(Boolean).join(' · ')||'(내용 없음)';
     b.append(a,s);
-    b.addEventListener('click',()=>{$('d').value=r[0];showDow();fill(r[0]);window.scrollTo({top:0,behavior:'smooth'})});
+    b.addEventListener('click',()=>{if(dirty)pushDraft(shown);dirty=false;setAuto('');store.del('diary-draft');$('d').value=r[0];showDow();fill(r[0]);window.scrollTo({top:0,behavior:'smooth'})});
     li.append(b);ul.append(li);
   }
 }
 
 // 잠금 / 잠금 해제
 function lock(){
-  pw=null;rows=[];
+  if(dirty&&pw){draft();pushDraft()}
+  pw=null;rows=[];srvDrafts={};dirty=false;setAuto('');
   ids.forEach(id=>$(id).value='');$('list').textContent='';
   $('pw').value='';$('eLock').textContent='';$('settings').classList.add('hide');
   show('vLock');
@@ -271,24 +308,30 @@ $('fLock').addEventListener('submit',async e=>{
     const j=await call({action:'list',pw:p});
     if(j.needSetup){show('vSetup');return}
     if(!j.ok){$('eLock').textContent=j.error||'열지 못했어요';$('pw').select();return}
-    pw=p;rows=j.rows||[];$('pw').value='';$('eLock').textContent='';
+    pw=p;rows=j.rows||[];srvDrafts=j.drafts||{};$('pw').value='';$('eLock').textContent='';
     openMain();
   }catch(err){$('eLock').textContent=navigator.onLine?'연결하지 못했어요. 잠시 후 다시 해 주세요.':'인터넷에 연결되어 있지 않아요.'}
   finally{$('bUnlock').disabled=false}
 });
-function openMain(){
-  show('vMain');
-  $('d').value=today();
-  let had=false;
-  try{const dr=JSON.parse(store.get('diary-draft')||'null');if(dr&&dr.d&&dr.v&&dr.v.some(Boolean)){$('d').value=dr.d;ids.forEach((id,i)=>$(id).value=dr.v[i]||'');had=true}}catch(e){}
-  showDow();render();
-  if(!had)fill($('d').value);else $('badge').textContent='쓰던 내용이에요';
-  setMsg('');
+async function openMain(){
+  show('vMain');setMsg('');setAuto('');
+  curDay=today();dirty=false;
+  $('d').value=curDay;showDow();render();fill(curDay);
+  let dr=null;try{dr=JSON.parse(store.get('diary-draft')||'null')}catch(e){}
+  if(!(dr&&dr.d&&Array.isArray(dr.v)&&dr.v.some(s=>String(s).trim())))return;
+  if(dr.d===curDay){
+    ids.forEach((id,i)=>$(id).value=dr.v[i]||'');dirty=dr.dirty!==false;
+    $('badge').textContent='쓰던 내용이에요';if(dirty)pushDraft();
+  }else if(dr.dirty!==false){
+    // 지난 날짜에 쓰다 만 글 → 그 날짜로 시트에 저장
+    try{const j=await saveNow(dr.d,dr.v.map(s=>String(s).trim()));if(j.ok){store.del('diary-draft');render();setMsg(dr.d+'에 쓰던 글을 시트에 저장했어요.','ok')}}catch(e){}
+  }else store.del('diary-draft');
 }
-// 화면을 5분 넘게 떠나 있으면 자동으로 잠금
+// 화면을 5분 넘게 떠나 있으면 자동으로 잠금, 돌아오면 날짜 확인
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){hiddenAt=Date.now()}
+  if(document.hidden){hiddenAt=Date.now();if(dirty)pushDraft()}
   else if(pw&&hiddenAt&&Date.now()-hiddenAt>LOCK_AFTER){lock()}
+  else rollover();
 });
 
 // 비밀번호 만들기
@@ -326,16 +369,15 @@ $('resetApi').addEventListener('click',()=>{store.del('diary-api');api='';pw=nul
 $('form').addEventListener('submit',async e=>{
   e.preventDefault();
   if(!pw){lock();return}
-  const date=$('d').value;if(!date){setMsg('날짜를 골라 주세요.','err');return}
+  const date=shown;if(!date){setMsg('날짜를 골라 주세요.','err');return}
   const values=ids.map(i=>$(i).value.trim());
   if(values.every(x=>!x)){setMsg('한 칸 이상 적어 주세요.','err');return}
-  $('save').disabled=true;setMsg('저장하는 중…');
+  $('save').disabled=true;setMsg('저장하는 중…');clearTimeout(dTimer);
   try{
-    const j=await call({action:'save',pw,date,values});
+    const j=await saveNow(date,values);
     if(j.badPw||j.locked){draft();lock();$('eLock').textContent='다시 비밀번호를 넣어 주세요. 쓰던 글은 남아 있어요.';return}
     if(!j.ok)throw new Error(j.error||'저장 실패');
-    const i=rows.findIndex(x=>x[0]===date);
-    if(i>=0)rows[i]=j.row;else rows.push(j.row);
+    dirty=false;setAuto('');
     render();$('badge').textContent='저장된 기록 · 수정하면 덮어써요';
     setMsg('저장했어요 ✓','ok');store.del('diary-draft');
   }catch(err){draft();setMsg('저장하지 못했어요 ('+err.message+'). 글은 이 기기에 남아 있으니 잠시 후 다시 눌러 주세요.','err')}
@@ -345,7 +387,7 @@ $('form').addEventListener('submit',async e=>{
 // 설정
 $('gear').addEventListener('click',()=>$('settings').classList.toggle('hide'));
 $('closeSet').addEventListener('click',()=>$('settings').classList.add('hide'));
-$('lockNow').addEventListener('click',()=>{if(ids.some(id=>$(id).value))draft();lock()});
+$('lockNow').addEventListener('click',()=>lock());
 $('fChange').addEventListener('submit',async e=>{
   e.preventDefault();
   const a=$('cPw1').value,b=$('cPw2').value;
@@ -359,9 +401,13 @@ $('fChange').addEventListener('submit',async e=>{
   }catch(err){$('eChange').textContent='연결하지 못했어요.'}
 });
 
-$('d').addEventListener('change',()=>{showDow();fill($('d').value);draft()});
-ids.forEach(id=>$(id).addEventListener('input',draft));
-$('clear').addEventListener('click',()=>{ids.forEach(id=>$(id).value='');store.del('diary-draft');setMsg('')});
+$('d').addEventListener('change',()=>{
+  if(!$('d').value){$('d').value=shown;return}
+  if(dirty)pushDraft(shown);   // 바꾸기 전 날짜의 글은 임시저장
+  dirty=false;setAuto('');showDow();fill($('d').value);store.del('diary-draft');
+});
+ids.forEach(id=>$(id).addEventListener('input',onInput));
+$('clear').addEventListener('click',()=>{ids.forEach(id=>$(id).value='');onInput();setMsg('')});
 
 async function start(){
   if(!api){show('vConnect');return}
