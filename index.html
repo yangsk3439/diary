@@ -172,7 +172,7 @@ button,input,textarea{font:inherit;color:inherit}
 </form>
 
 <section class="past">
-  <h2>지난 기록</h2>
+  <h2>지난 기록 <small style="font-size:15px;color:var(--soft)">최근 7일</small></h2>
   <ul id="list"><li class="empty">불러오는 중…</li></ul>
 </section>
 
@@ -193,7 +193,17 @@ const F=[
   {k:'cond',l:'오늘의 컨디션',s:'건강 상태'},
   {k:'todo',l:'오늘 해야 하는 일',s:'꼭 할 일'},
   {k:'csf',l:'오늘의 CSF',s:'핵심 성공 요인'},
-  {k:'money',l:'오늘의 재테크 전략',s:'매수·매도·관망'}
+  {k:'money',l:'오늘의 재테크 전략',s:'매수·매도·관망'},
+  // 일요일에만 보이는 주간 계획 (다음 날 월요일부터 7일)
+  {sec:'주간 계획',week:true},
+  {k:'w1',wd:1,s:'계획',week:true},
+  {k:'w2',wd:2,s:'계획',week:true},
+  {k:'w3',wd:3,s:'계획',week:true},
+  {k:'w4',wd:4,s:'계획',week:true},
+  {k:'w5',wd:5,s:'계획',week:true},
+  {k:'w6',wd:6,s:'계획',week:true},
+  {k:'w7',wd:7,s:'계획',week:true},
+  {k:'wcsf',l:'이번 주의 CSF',s:'이번 주 핵심 성공 요인',week:true}
 ];
 const FIELDS=F.filter(f=>f.k);
 const ids=FIELDS.map((f,i)=>'f'+i);
@@ -206,9 +216,10 @@ const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},se
 {
   const box=$('fields');box.textContent='';let i=0;
   for(const f of F){
-    if(f.sec){const s=document.createElement('div');s.className='sec';s.textContent=f.sec;box.append(s);continue}
-    const w=document.createElement('div');w.className='field';
-    const lb=document.createElement('label');lb.htmlFor='f'+i;lb.textContent=f.l;
+    if(f.sec){const s=document.createElement('div');s.className='sec'+(f.week?' wk':'');s.textContent=f.sec;if(f.week)s.id='wkSec';box.append(s);continue}
+    const w=document.createElement('div');w.className='field'+(f.week?' wk':'');
+    const lb=document.createElement('label');lb.htmlFor='f'+i;
+    const nm=document.createElement('span');nm.textContent=f.l||'';if(f.wd)nm.id='wd'+f.wd;lb.append(nm);
     const sm=document.createElement('small');sm.textContent=f.s;lb.append(sm);
     const ta=document.createElement('textarea');ta.id='f'+i;
     w.append(lb,ta);box.append(w);i++;
@@ -237,7 +248,20 @@ async function call(body){
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const t=new Date();return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())};
 function setMsg(t,c){const m=$('msg');m.textContent=t;m.className=c||''}
-function showDow(){const v=$('d').value;if(!v){$('dow').textContent='';return}const [y,m,dd]=v.split('-').map(Number);$('dow').textContent=DOW[new Date(y,m-1,dd).getDay()]+'요일'}
+function showDow(){
+  const v=$('d').value;if(!v){$('dow').textContent='';return}
+  const [y,m,dd]=v.split('-').map(Number), base=new Date(y,m-1,dd), sun=base.getDay()===0;
+  $('dow').textContent=DOW[base.getDay()]+'요일';
+  // 일요일이면 주간 계획 칸을 보여주고, 다음 주 월~일 날짜를 붙이기
+  for(const el of document.querySelectorAll('.wk'))el.classList.toggle('hide',!sun);
+  if(!sun)return;
+  const md=t=>(t.getMonth()+1)+'/'+t.getDate()+' ('+DOW[t.getDay()]+')';
+  const at=k=>new Date(y,m-1,dd+k);
+  for(let k=1;k<=7;k++)$('wd'+k).textContent=md(at(k));
+  $('wkSec').textContent='다음 주 계획 · '+md(at(1))+' ~ '+md(at(7));
+}
+// 최근 7일(오늘 포함)의 시작 날짜
+function since7(){const t=new Date();t.setDate(t.getDate()-6);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())}
 // ── 임시저장 · 자정 넘김 ──
 let dirty=false, curDay=today(), shown=today(), dTimer=null, srvDrafts={};
 const vals=()=>ids.map(i=>$(i).value);
@@ -280,12 +304,13 @@ function fill(date){
 }
 function render(){
   const ul=$('list');ul.textContent='';
-  const list=rows.filter(r=>r[0]).slice().sort((a,b)=>String(b[0]).localeCompare(String(a[0]))).slice(0,30);
-  if(!list.length){const li=document.createElement('li');li.className='empty';li.textContent='아직 기록이 없어요. 오늘의 첫 일기를 써 보세요.';ul.append(li);return}
+  const from=since7(), to=today();
+  const list=rows.filter(r=>r[0]&&r[0]>=from&&r[0]<=to).slice().sort((a,b)=>String(b[0]).localeCompare(String(a[0])));
+  if(!list.length){const li=document.createElement('li');li.className='empty';li.textContent='최근 7일 동안의 기록이 없어요. 오늘의 일기를 써 보세요.';ul.append(li);return}
   for(const r of list){
     const li=document.createElement('li'),b=document.createElement('button'),a=document.createElement('span'),s=document.createElement('span');
     b.type='button';a.className='dt';s.className='sn';
-    a.textContent=r[0];s.textContent=[r[6],r[7],r[2],r[5],r[1]].filter(Boolean).join(' · ')||'(내용 없음)';
+    a.textContent=r[0];s.textContent=[r[6],r[7],r[2],r[5],r[1],r[17]&&('주간 CSF: '+r[17])].filter(Boolean).join(' · ')||'(내용 없음)';
     b.append(a,s);
     b.addEventListener('click',()=>{if(dirty)pushDraft(shown);dirty=false;setAuto('');store.del('diary-draft');$('d').value=r[0];showDow();fill(r[0]);window.scrollTo({top:0,behavior:'smooth'})});
     li.append(b);ul.append(li);
