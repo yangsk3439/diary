@@ -1,6 +1,6 @@
 {
-  "name": "나의 일기장",
-  "short_name": "일기장",
+  "name": "향유고래의 기록",
+  "short_name": "향유고래의 기록",
   "description": "어제 한 운동, Like, Dislike, Thank, Think를 적어 구글 시트에 저장하는 일기장",
   "lang": "ko",
   "start_url": "./",
@@ -13,6 +13,6 @@
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ],
   "shortcuts": [
-    { "name": "오늘 일기 쓰기", "short_name": "오늘 일기", "url": "./", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+    { "name": "오늘 기록 쓰기", "short_name": "오늘 일기", "url": "./", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
   ]
 }
