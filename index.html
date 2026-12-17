@@ -222,6 +222,8 @@ const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},se
     const nm=document.createElement('span');nm.textContent=f.l||'';if(f.wd)nm.id='wd'+f.wd;lb.append(nm);
     const sm=document.createElement('small');sm.textContent=f.s;lb.append(sm);
     const ta=document.createElement('textarea');ta.id='f'+i;
+    // 맞춤법 확장 프로그램(Grammarly 등)의 표시 끄기
+    for(const [k,v] of [['data-gramm','false'],['data-gramm_editor','false'],['data-enable-grammarly','false'],['data-ms-editor','false']])ta.setAttribute(k,v);
     w.append(lb,ta);box.append(w);i++;
   }
 }
@@ -279,8 +281,8 @@ async function pushDraft(date){
     if(d===shown)setAuto('임시저장됨 · 밤 10시에 시트에 자동 저장돼요');
   }catch(e){setAuto('임시저장하지 못했어요 (이 기기에는 남아 있어요)')}
 }
-async function saveNow(date,values){
-  const j=await call({action:'save',pw,date,values});
+async function saveNow(date,values,mergeMode){
+  const j=await call({action:'save',pw,date,values,merge:!!mergeMode});
   if(j.ok){const i=rows.findIndex(x=>x[0]===date);if(i>=0)rows[i]=j.row;else rows.push(j.row);delete srvDrafts[date]}
   return j;
 }
@@ -288,19 +290,22 @@ async function saveNow(date,values){
 async function rollover(){
   if(!pw||today()===curDay)return;
   const prev=shown, v=vals().map(s=>s.trim());
-  if(dirty&&v.some(Boolean)){try{await saveNow(prev,v)}catch(e){}}
+  if(dirty&&v.some(Boolean)){try{await saveNow(prev,v,true)}catch(e){}}
   curDay=today();dirty=false;clearTimeout(dTimer);store.del('diary-draft');
   $('d').value=curDay;showDow();fill(curDay);render();
   setAuto('');setMsg('날짜가 바뀌어 새 일기장을 열었어요.','ok');
 }
 setInterval(rollover,20000);
 
+// 두 글을 잃지 않게 합치기 (서버와 같은 규칙)
+function merge(a,b){a=String(a||'');b=String(b||'');if(!b.trim())return a;if(!a.trim()||a===b)return b;if(b.includes(a))return b;if(a.includes(b))return a;return a+'\n'+b}
 function fill(date){
   shown=date;
   const dr=srvDrafts[date], r=rows.find(x=>x[0]===date);
-  const src=dr||(r?r.slice(1):null);
-  ids.forEach((id,i)=>$(id).value=src?(src[i]||''):'');
-  $('badge').textContent=dr?'임시저장된 글 · 밤 10시에 시트로 저장돼요':r?'저장된 기록 · 수정하면 덮어써요':'새 기록';
+  // 저장된 기록과 임시글이 둘 다 있으면 덮어쓰지 않고 합쳐서 보여주기
+  ids.forEach((id,i)=>$(id).value=r&&dr?merge(r[i+1],dr[i]):dr?(dr[i]||''):r?(r[i+1]||''):'');
+  if(r&&dr)dirty=true;
+  $('badge').textContent=r&&dr?'저장된 기록 + 임시글을 합쳐서 보여줘요':dr?'임시저장된 글 · 밤 10시에 시트로 저장돼요':r?'저장된 기록 · 수정하면 덮어써요':'새 기록';
 }
 function render(){
   const ul=$('list');ul.textContent='';
@@ -349,7 +354,7 @@ async function openMain(){
     $('badge').textContent='쓰던 내용이에요';if(dirty)pushDraft();
   }else if(dr.dirty!==false){
     // 지난 날짜에 쓰다 만 글 → 그 날짜로 시트에 저장
-    try{const j=await saveNow(dr.d,dr.v.map(s=>String(s).trim()));if(j.ok){store.del('diary-draft');render();setMsg(dr.d+'에 쓰던 글을 시트에 저장했어요.','ok')}}catch(e){}
+    try{const j=await saveNow(dr.d,dr.v.map(s=>String(s).trim()),true);if(j.ok){store.del('diary-draft');render();setMsg(dr.d+'에 쓰던 글을 시트에 저장했어요.','ok')}}catch(e){}
   }else store.del('diary-draft');
 }
 // 화면을 5분 넘게 떠나 있으면 자동으로 잠금, 돌아오면 날짜 확인
